@@ -10,6 +10,17 @@
 
 This card displays provided Jinja2 template as an HTML content of a card. It uses exactly the same engine as Home Assistant in *Developer tools*.
 
+## About this fork
+
+This fork carries two changes that are not in the upstream card (v1.0.2):
+
+1. **One template subscription per card.** The upstream card opens a new subscription on every state change and never closes it, which ends up overloading Home Assistant ([upstream issue 5](https://github.com/PiotrMachowski/Home-Assistant-Lovelace-HTML-Jinja2-Template-card/issues/5)). Proposed upstream in [pull request 37](https://github.com/PiotrMachowski/Home-Assistant-Lovelace-HTML-Jinja2-Template-card/pull/37).
+2. **Paced rendering.** A template built on entities that change many times a second is rendered every 2 seconds at most, and not at all while the browser tab is hidden (see hints).
+
+To use it, add `https://github.com/n0cl0ud/Home-Assistant-Lovelace-HTML-Jinja2-Template-card` as a custom repository of type *Dashboard* in HACS and install it in place of the upstream card, then reload the dashboards that are open.
+
+Tests: `node test/html-template-card.test.mjs`.
+
 ## Configuration options
 
 | Key | Type | Required | Default | Description |
@@ -67,6 +78,7 @@ views:
 * If content does not contain any template use flag `do_not_parse: true` to increase performance.
 * The card keeps a single template subscription: Home Assistant tracks the entities used by the template (also inside loops) and sends a new result whenever the output changes. You do not have to list these entities.
 * Home Assistant limits how often some templates are rendered again: at most once a minute for a template that iterates over all states (e.g. `states | selectattr(...)`), at most once a second for a template that iterates over one domain (e.g. `states.sensor`). To refresh such a card when given entities change, list them in `entities`: the card then asks for a new render when one of them changes (at most once a second, the last change is never skipped).
+* A template built on entities that change many times a second (an energy meter, for example) is rendered every 2 seconds at most, and not at all while the browser tab is hidden. Nothing has to be configured: the card switches to this pace by itself, and back to a live subscription when the output stops changing.
 * If you want to enable refreshing for every change in HA use flag `always_update: true` (a template is then rendered again at most once a second). **WARNING:** this may cause heavy load of browser/HA. Best to use with flag `do_not_parse: true`.
 * To check if your content is correct without changing configuration use *Developer tools*.
 * To use this card as an element of picture-elements card use `picture_elements_mode` parameter.
